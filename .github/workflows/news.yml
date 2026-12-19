@@ -34,7 +34,7 @@ jobs:
           TELEGRAM_CHANNEL_LINK: ${{ vars.TELEGRAM_CHANNEL_LINK }}
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
-          DRY_RUN: ${{ vars.DRY_RUN || '1' }}   # пробний режим, поки не змінимо на '0'
+          DRY_RUN: ${{ vars.DRY_RUN || '0' }}   # бойовий режим; змінна DRY_RUN=1 знову вмикає пробний
         run: python main.py
       - name: Save state
         run: |
