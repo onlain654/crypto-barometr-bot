@@ -58,7 +58,10 @@ def parse_response(text: str, count: int) -> dict[int, dict]:
             importance = max(1, min(5, int(row.get("importance", 1))))
         except (TypeError, ValueError):
             importance = 1
-        tags = [re.sub(r"[^A-Za-z0-9]", "", str(t)) for t in row.get("tags", [])][:2]
+        raw_tags = row.get("tags", [])
+        if isinstance(raw_tags, str):  # деякі моделі повертають "BTC, ETF" замість списку
+            raw_tags = re.split(r"[,\s#]+", raw_tags)
+        tags = [re.sub(r"[^A-Za-z0-9]", "", str(t)) for t in raw_tags if len(str(t)) > 1][:2]
         out[idx] = {
             "skip": False,
             "importance": importance,

@@ -38,8 +38,8 @@ def format_telegram(news: dict, source: str, url: str) -> str:
     flash = "⚡️ " if news["importance"] >= 4 else ""
     tags = " ".join(f"#{t}" for t in news.get("tags", []))
     parts = [
-        f"{flash}<b>{html.escape(news['title'])}</b>",
-        html.escape(news["tg_body"]),
+        f"{flash}<b>{html.escape(news['title'], quote=False)}</b>",
+        html.escape(news["tg_body"], quote=False),
         f'🔗 <a href="{html.escape(url, quote=True)}">Джерело: {html.escape(source)}</a>',
     ]
     if tags:

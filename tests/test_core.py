@@ -85,3 +85,10 @@ def test_basic_mode_without_keys():
     out = rewrite_batch(items, cfg)
     assert engine_name(cfg).startswith("базовий")
     assert out[0]["importance"] == 4 and out[1]["skip"] and out[2]["importance"] == 3 and out[3]["importance"] == 2
+
+
+def test_tags_as_string_and_apostrophe():
+    out = parse_response('[{"id":0,"importance":3,"title":"Т","tg_body":"пов\'язують","threads_text":"т","tags":"DeFi, Hack"}]', 1)
+    assert out[0]["tags"] == ["DeFi", "Hack"]
+    tg = format_telegram(out[0], "X", "https://x.com")
+    assert "пов'язують" in tg
