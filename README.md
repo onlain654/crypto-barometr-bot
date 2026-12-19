@@ -36,13 +36,15 @@
    `https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=<APP_SECRET>&access_token=<КОРОТКИЙ_ТОКЕН>`
 4. Дізнайся свій id: `https://graph.threads.net/v1.0/me?fields=id,username&access_token=<ТОКЕН>`.
 
-### 3. Claude API
-Ключ створюється на console.anthropic.com → API Keys. Модель стандартно `claude-haiku-5-5`: вона дешева й справляється з переказом. Поміняти можна змінною `AI_MODEL`.
+### 3. AI для перекладу (обери одне)
+- **Gemini (безкоштовно):** зайди на https://aistudio.google.com/apikey → Create API key → збережи як секрет `GEMINI_API_KEY`. Картка не потрібна. Безкоштовного ліміту вистачає з запасом: бот робить до 2 запитів за 20 хвилин. Модель стандартно `gemini-flash-lite-latest`, змінити можна змінною `GEMINI_MODEL`.
+- **Claude (платно, якісніше):** секрет `ANTHROPIC_API_KEY`. Якщо задано обидва ключі, бот використовує Claude.
+- **Без ключа:** базовий режим. Бот публікує оригінальні заголовки й описи англійською, а важливість оцінює за ключовими словами.
 
 ### 4. GitHub
 1. Створи репозиторій і завантаж туди цю папку. **Публічний репозиторій** отримує безлімітні хвилини GitHub Actions. Для приватного безкоштовних хвилин на запуск кожні 20 хв може не вистачити. Ключі все одно лежать у секретах і нікому не видно.
 2. Settings → Secrets and variables → Actions → **Secrets**:
-   `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL`, `TELEGRAM_ADMIN_CHAT`, `THREADS_USER_ID`, `THREADS_ACCESS_TOKEN`, `GH_PAT` (fine-grained токен GitHub з правом **Secrets: read and write** на цей репозиторій — потрібен для автооновлення токена Threads).
+   `GEMINI_API_KEY` (або `ANTHROPIC_API_KEY`), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL`, `TELEGRAM_ADMIN_CHAT`, `THREADS_USER_ID`, `THREADS_ACCESS_TOKEN`, `GH_PAT` (fine-grained токен GitHub з правом **Secrets: read and write** на цей репозиторій — потрібен для автооновлення токена Threads).
 3. Там же → **Variables**: `TELEGRAM_CHANNEL_LINK` = `https://t.me/твій_канал` (кожен 5-й пост у Threads закликає в Telegram), `DRY_RUN` = `1`.
 4. Actions → crypto-news → **Run workflow**. З `DRY_RUN=1` бот лише друкує готові пости в лог. Перевір тексти, потім зміни `DRY_RUN` на `0`.
 

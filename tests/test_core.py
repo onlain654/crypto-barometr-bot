@@ -71,3 +71,17 @@ def test_formatters():
     assert tg.startswith("⚡️ <b>SEC &lt;схвалила&gt;</b>") and "&amp; деталі" in tg and "#ETF" in tg
     th = format_threads(news, "CoinDesk", "https://t.me/test", with_cta=True)
     assert threads_length(th) <= 500 and th.endswith("https://t.me/test")
+
+
+def test_basic_mode_without_keys():
+    from types import SimpleNamespace
+    from ai import rewrite_batch, engine_name
+    from feeds import Item
+    cfg = SimpleNamespace(ANTHROPIC_API_KEY="", GEMINI_API_KEY="", AI_MODEL="", GEMINI_MODEL="")
+    items = [Item("X", "Exchange hack drains $40M", "u1", "Attackers stole funds.", 0),
+             Item("X", "XRP price prediction: could reach $10", "u2", "", 0),
+             Item("X", "Spot ETH ETF sees record inflows", "u3", "", 0),
+             Item("X", "Developer shares thoughts", "u4", "", 0)]
+    out = rewrite_batch(items, cfg)
+    assert engine_name(cfg).startswith("базовий")
+    assert out[0]["importance"] == 4 and out[1]["skip"] and out[2]["importance"] == 3 and out[3]["importance"] == 2

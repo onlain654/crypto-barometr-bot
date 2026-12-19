@@ -3,7 +3,7 @@
 import time
 
 import config
-from ai import rewrite_batch
+from ai import engine_name, rewrite_batch
 from feeds import fetch_all
 from publishers import (
     format_telegram, format_threads, send_telegram,
@@ -50,6 +50,7 @@ def run():
     limit = config.AI_BATCH_SIZE * MAX_BATCHES_PER_RUN
     unseen = [i for i in items if not state.is_seen(i.url)]
     candidates = select_new(unseen[:limit], state)
+    log(f"[run] двигун: {engine_name(config)}")
     log(f"[run] нових подій: {len(candidates)} (з {len(unseen)} непобачених)")
     if not candidates:
         state.save()
@@ -59,7 +60,7 @@ def run():
     for start in range(0, len(candidates), config.AI_BATCH_SIZE):
         batch = candidates[start:start + config.AI_BATCH_SIZE]
         try:
-            results = rewrite_batch(batch, config.ANTHROPIC_API_KEY, config.AI_MODEL)
+            results = rewrite_batch(batch, config)
         except Exception as exc:
             notify_admin(f"AI недоступний: {exc}")
             log(f"[ai] помилка: {exc}")

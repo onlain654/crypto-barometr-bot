@@ -70,8 +70,8 @@ def parse_response(text: str, count: int) -> dict[int, dict]:
     return out
 
 
-def rewrite_batch(items, api_key: str, model: str) -> dict[int, dict]:
-    import anthropic  # імпорт тут, щоб тести працювали без пакета
+def _claude(items, api_key: str, model: str) -> str:
+    import anthropic  # імпорт тут, щоб бот працював і без цього пакета
 
     client = anthropic.Anthropic(api_key=api_key)
     msg = client.messages.create(
@@ -80,5 +80,66 @@ def rewrite_batch(items, api_key: str, model: str) -> dict[int, dict]:
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": build_user_message(items)}],
     )
-    text = "".join(block.text for block in msg.content if getattr(block, "type", "") == "text")
-    return parse_response(text, len(items))
+    return "".join(block.text for block in msg.content if getattr(block, "type", "") == "text")
+
+
+def _gemini(items, api_key: str, model: str) -> str:
+    import requests
+
+    r = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+        json={
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": [{"role": "user", "parts": [{"text": build_user_message(items)}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4},
+        },
+        timeout=90,
+    )
+    data = r.json()
+    if "candidates" not in data:
+        raise RuntimeError(f"Gemini: {data.get('error', data)}")
+    parts = data["candidates"][0].get("content", {}).get("parts", [])
+    return "".join(p.get("text", "") for p in parts)
+
+
+# ---------- Базовий режим без AI ----------
+SKIP_WORDS = ("price prediction", "sponsored", "press release", "could reach", "to buy now", "100x", "presale")
+STRONG_WORDS = ("hack", "exploit", "stolen", "sec approves", "sec sues", "fed ", "rate cut", "rate hike",
+                "all-time high", "record high", "bankrupt", "ban ", "arrest")
+MEDIUM_WORDS = ("etf", "sec", "liquidat", "lawsuit", "approve", "launch", "listing", "regulat", "billion",
+                "inflow", "outflow", "upgrade", "acquire", "stablecoin", "tariff", "treasury")
+
+
+def basic_rewrite(items) -> dict[int, dict]:
+    """Без AI: оригінальний заголовок і опис (англійською) + оцінка важливості за ключовими словами."""
+    out = {}
+    for n, it in enumerate(items):
+        low = f" {it.title.lower()} "
+        if any(w in low for w in SKIP_WORDS):
+            out[n] = {"skip": True}
+            continue
+        importance = 4 if any(w in low for w in STRONG_WORDS) else 3 if any(w in low for w in MEDIUM_WORDS) else 2
+        summary = it.summary[:500].rsplit(" ", 1)[0] + "…" if len(it.summary) > 500 else it.summary
+        out[n] = {
+            "skip": False,
+            "importance": importance,
+            "title": it.title,
+            "tg_body": summary or it.title,
+            "threads_text": it.title + (f"\n\n{summary[:250]}" if summary else ""),
+            "tags": [],
+        }
+    return out
+
+
+def rewrite_batch(items, cfg) -> dict[int, dict]:
+    """Обирає двигун: Claude → Gemini → базовий режим, залежно від того, який ключ є."""
+    if cfg.ANTHROPIC_API_KEY:
+        return parse_response(_claude(items, cfg.ANTHROPIC_API_KEY, cfg.AI_MODEL), len(items))
+    if cfg.GEMINI_API_KEY:
+        return parse_response(_gemini(items, cfg.GEMINI_API_KEY, cfg.GEMINI_MODEL), len(items))
+    return basic_rewrite(items)
+
+
+def engine_name(cfg) -> str:
+    return "Claude" if cfg.ANTHROPIC_API_KEY else "Gemini" if cfg.GEMINI_API_KEY else "базовий (без AI)"
