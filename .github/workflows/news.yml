@@ -1,0 +1,44 @@
+name: crypto-news
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # кожні 20 хвилин (GitHub може запускати із запізненням на кілька хвилин)
+  workflow_dispatch:          # кнопка ручного запуску у вкладці Actions
+
+concurrency:
+  group: crypto-news
+  cancel-in-progress: false   # два запуски одночасно не публікують ту саму новину
+
+permissions:
+  contents: write             # щоб зберегти state/state.json назад у репозиторій
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run pipeline
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+          TELEGRAM_ADMIN_CHAT: ${{ secrets.TELEGRAM_ADMIN_CHAT }}
+          TELEGRAM_CHANNEL_LINK: ${{ vars.TELEGRAM_CHANNEL_LINK }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          DRY_RUN: ${{ vars.DRY_RUN }}
+        run: python main.py
+      - name: Save state
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          [ -f state/state.json ] || exit 0
+          git add state/state.json
+          git diff --cached --quiet || git commit -m "state update [skip ci]"
+          git push || (git pull --rebase && git push)

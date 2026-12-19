@@ -1,0 +1,24 @@
+name: refresh-threads-token
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"   # щопонеділка о 03:17 UTC
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Refresh and store token
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}   # особистий токен GitHub з правом змінювати секрети репозиторію
+        run: |
+          NEW_TOKEN=$(python refresh_token.py)
+          echo "::add-mask::$NEW_TOKEN"
+          gh secret set THREADS_ACCESS_TOKEN --body "$NEW_TOKEN" --repo "$GITHUB_REPOSITORY"
