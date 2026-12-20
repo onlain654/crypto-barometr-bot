@@ -2,7 +2,7 @@
 
 Канал: https://t.me/crypt0_barometr · бот: @crypto_barometr_bot
 
-Кожні 20 хвилин бот:
+Бот працює безперервно: шукає новини кожні 10 хвилин і публікує по одній кожні ~8 хвилин (термінові — одразу). Один запуск GitHub Actions триває ~5,5 год і сам перезапускає наступний.
 
 1. Забирає свіжі новини з 7 RSS-стрічок (CoinDesk, Cointelegraph, The Block, Decrypt, Bitcoin Magazine, CryptoSlate, Incrypted).
 2. Відкидає вже опубліковане та ту саму подію з інших видань.

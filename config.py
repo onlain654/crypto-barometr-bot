@@ -11,23 +11,34 @@ FEEDS = {
     "Bitcoin Magazine": "https://bitcoinmagazine.com/.rss/full/",
     "CryptoSlate": "https://cryptoslate.com/feed/",
     "Incrypted": "https://incrypted.com/feed/",
+    "CryptoNews": "https://cryptonews.com/news/feed/",
+    "BeInCrypto": "https://beincrypto.com/feed/",
+    "CryptoPotato": "https://cryptopotato.com/feed/",
+    "U.Today": "https://u.today/rss",
+    "Google News": "https://news.google.com/rss/search?q=crypto+OR+bitcoin+OR+ethereum+when:1d&hl=en-US&gl=US&ceid=US:en",
 }
 
 # Беремо лише новини, свіжіші за стільки годин
-MAX_AGE_HOURS = 6
+MAX_AGE_HOURS = 12
 
 # ---------- Обсяг публікацій ----------
 # Важливість від AI: 1 (шум) … 5 (подія дня). Нижче порогу — не публікуємо.
-TELEGRAM_MIN_IMPORTANCE = int(os.getenv("TELEGRAM_MIN_IMPORTANCE", "2"))
-THREADS_MIN_IMPORTANCE = int(os.getenv("THREADS_MIN_IMPORTANCE", "2"))
+TELEGRAM_MIN_IMPORTANCE = int(os.getenv("TELEGRAM_MIN_IMPORTANCE") or "2")
+THREADS_MIN_IMPORTANCE = int(os.getenv("THREADS_MIN_IMPORTANCE") or "2")
 
-# Скільки постів максимум за один запуск (запуск кожні 20 хв)
-TELEGRAM_MAX_PER_RUN = int(os.getenv("TELEGRAM_MAX_PER_RUN", "6"))
-THREADS_MAX_PER_RUN = int(os.getenv("THREADS_MAX_PER_RUN", "6"))
+# ---------- Безперервний режим ----------
+FETCH_EVERY_MIN = int(os.getenv("FETCH_EVERY_MIN") or "10")   # як часто шукати нові новини
+POST_EVERY_MIN = int(os.getenv("POST_EVERY_MIN") or "8")      # пауза між постами (важливість 4–5 — без паузи)
+URGENT_IMPORTANCE = 4
+QUEUE_MAX_AGE_HOURS = 10   # новина, що пролежала в черзі довше, вже не актуальна
+
+# Скільки постів максимум за один запуск (у разовому режимі)
+TELEGRAM_MAX_PER_RUN = int(os.getenv("TELEGRAM_MAX_PER_RUN") or "6")
+THREADS_MAX_PER_RUN = int(os.getenv("THREADS_MAX_PER_RUN") or "6")
 
 # Добові ліміти. Threads API дозволяє 250 постів за 24 год — тримаємо запас.
-TELEGRAM_DAILY_CAP = int(os.getenv("TELEGRAM_DAILY_CAP", "150"))
-THREADS_DAILY_CAP = int(os.getenv("THREADS_DAILY_CAP", "200"))
+TELEGRAM_DAILY_CAP = int(os.getenv("TELEGRAM_DAILY_CAP") or "150")
+THREADS_DAILY_CAP = int(os.getenv("THREADS_DAILY_CAP") or "200")
 
 # Скільки новин максимум за раз віддаємо AI (один запит = одна пачка)
 AI_BATCH_SIZE = 12
