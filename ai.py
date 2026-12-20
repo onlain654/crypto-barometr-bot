@@ -86,7 +86,11 @@ def _claude(items, api_key: str, model: str) -> str:
     return "".join(block.text for block in msg.content if getattr(block, "type", "") == "text")
 
 
-def _gemini(items, api_key: str, model: str) -> str:
+GEMINI_FALLBACKS = ["gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+RETRYABLE = {429, 500, 502, 503, 504}
+
+
+def _gemini_call(items, api_key: str, model: str):
     import requests
 
     r = requests.post(
@@ -99,11 +103,29 @@ def _gemini(items, api_key: str, model: str) -> str:
         },
         timeout=90,
     )
-    data = r.json()
-    if "candidates" not in data:
-        raise RuntimeError(f"Gemini: {data.get('error', data)}")
-    parts = data["candidates"][0].get("content", {}).get("parts", [])
-    return "".join(p.get("text", "") for p in parts)
+    return r.status_code, r.json()
+
+
+def _gemini(items, api_key: str, model: str) -> str:
+    """Пробує основну модель, а якщо Gemini перевантажений — запасні. Кожну — до 2 спроб."""
+    import time
+
+    models = [model] + [m for m in GEMINI_FALLBACKS if m != model]
+    last = None
+    for m in models:
+        for attempt in range(2):
+            try:
+                status, data = _gemini_call(items, api_key, m)
+            except Exception as exc:  # мережевий збій — як тимчасова помилка
+                status, data = 503, {"error": str(exc)}
+            if "candidates" in data:
+                parts = data["candidates"][0].get("content", {}).get("parts", [])
+                return "".join(p.get("text", "") for p in parts)
+            last = f"{m}: {data.get('error', data)}"
+            if status not in RETRYABLE:
+                break  # модель не існує або ключ неправильний — одразу до наступної
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"Gemini: {last}")
 
 
 # ---------- Базовий режим без AI ----------

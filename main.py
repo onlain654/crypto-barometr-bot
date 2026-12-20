@@ -79,14 +79,19 @@ def collect(state: State) -> int:
         except Exception as exc:
             log(f"[ai] помилка: {exc}")
             state.data["last_ai_error"] = str(exc)[:200]
-            if state.data.get("ai_errors_notified", 0) < 3:
-                notify_admin(f"AI недоступний: {exc}")
-                state.data["ai_errors_notified"] = state.data.get("ai_errors_notified", 0) + 1
+            since = state.data.setdefault("ai_fail_since", time.time())
+            # короткі збої не турбують; пишемо адміну один раз, якщо AI лежить понад годину
+            if time.time() - since > 3600 and not state.data.get("ai_fail_notified"):
+                notify_admin(f"AI не відповідає вже понад годину, новини чекають у черзі. Остання помилка: {exc}")
+                state.data["ai_fail_notified"] = True
             continue
         if not results:
             log("[ai] порожня або зламана відповідь — спробуємо наступного разу")
             continue
-        state.data["ai_errors_notified"] = 0
+        if state.data.get("ai_fail_notified"):
+            notify_admin("AI знову працює ✅")
+        state.data.pop("ai_fail_since", None)
+        state.data.pop("ai_fail_notified", None)
         for idx, it in enumerate(batch):
             state.remember(it.url, it.title)  # запам'ятовуємо лише те, що AI реально обробив
             res = results.get(idx)
